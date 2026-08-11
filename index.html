@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- 検索エンジン（Google等）にインデックスさせない（他の人に見つからないようにする）設定 -->
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+    <!-- iPhone / Android Web App (PWA風) 設定 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="陣痛ガイド">
+    <title>陣痛・緊急サポートガイド | 順天堂病院用</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap');
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            background-color: #FFF9F9;
+            color: #333333;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+            70% { transform: scale(1.02); box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+    </style>
+</head>
+<body class="pb-12 max-w-md mx-auto min-h-screen border-x border-pink-100 shadow-lg relative">
+
+    <header class="bg-gradient-to-r from-rose-500 to-pink-500 text-white p-4 sticky top-0 z-40 shadow-md">
+        <div class="flex justify-between items-center">
+            <div>
+                <span class="bg-pink-700/60 text-xs px-2 py-0.5 rounded-full font-bold">妊娠37週以降 専用</span>
+                <h1 class="text-lg font-black leading-tight flex items-center gap-1.5 mt-0.5">
+                    <i class="fa-solid fa-person-pregnant text-pink-200"></i> 陣痛・出産サポートガイド
+                </h1>
+            </div>
+            <div class="text-right">
+                <span id="current-time-display" class="text-xs opacity-90 block font-mono">00:00</span>
+                <span id="current-day-display" class="text-xs font-bold block">---</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="p-3 space-y-5">
+
+        <section class="bg-white rounded-2xl p-4 shadow-md border-2 border-rose-200 relative overflow-hidden">
+            <div class="absolute top-0 right-0 bg-rose-500 text-white font-black text-xs px-3 py-1 rounded-bl-xl">
+                STEP 1
+            </div>
+
+            <div class="flex items-center gap-2 mb-2">
+                <span class="w-3 h-3 rounded-full bg-rose-500 animate-ping"></span>
+                <h2 class="text-lg font-black text-rose-600">まず順天堂病院へ電話</h2>
+            </div>
+
+            <!-- 自動判定状況表示 -->
+            <div id="status-badge" class="bg-pink-50 text-pink-800 text-xs font-bold p-2.5 rounded-xl mb-3 flex items-start gap-2 border border-pink-200">
+                <i class="fa-solid fa-clock text-rose-500 mt-0.5 text-sm"></i>
+                <div class="flex-1">
+                    <span id="status-title" class="font-black block text-sm">判定中...</span>
+                    <span id="status-desc" class="block text-xs mt-0.5 opacity-90">現在の日時から連絡先を自動決定しています</span>
+                </div>
+            </div>
+
+            <!-- 発信ボタン（メイン） -->
+            <a id="hospital-phone-link" href="tel:0338133111" class="pulse-animation block w-full bg-rose-500 hover:bg-rose-600 active:bg-rose-700 text-white text-center py-4 px-3 rounded-2xl font-black text-xl shadow-lg transition duration-200">
+                <div class="flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-phone-volume text-2xl"></i>
+                    <span id="hospital-phone-num">03-3813-3111</span>
+                </div>
+                <span id="hospital-target-name" class="block text-xs font-bold mt-1 bg-rose-700/40 py-1 px-2 rounded-lg inline-block">
+                    1号館 4階 産科外来
+                </span>
+            </a>
+
+            <!-- 診察券情報メモ -->
+            <div class="mt-3 bg-amber-50 rounded-xl p-3 border border-amber-200 text-xs space-y-2">
+                <div class="flex items-center justify-between border-b border-amber-200/80 pb-1.5">
+                    <span class="text-amber-900 font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-address-card text-amber-600 text-sm"></i> 妊婦さん診察券情報
+                    </span>
+                    <button id="patient-edit-btn" onclick="togglePatientEdit()" class="text-[11px] text-amber-800 bg-amber-200/70 hover:bg-amber-200 px-2 py-0.5 rounded font-bold">
+                        <i class="fa-solid fa-pen-to-square"></i> 編集
+                    </button>
+                </div>
+
+                <!-- 表示モード -->
+                <div id="patient-view-container" class="space-y-1">
+                    <div class="grid grid-cols-1 gap-1 font-bold text-amber-950">
+                        <div class="flex justify-between items-center bg-white/70 px-2.5 py-1 rounded">
+                            <span class="text-amber-800 text-[11px]">診察券番号:</span>
+                            <span id="display-patient-id" class="font-mono text-sm font-black text-rose-600">未登録</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-white/70 px-2.5 py-1 rounded">
+                            <span class="text-amber-800 text-[11px]">お名前:</span>
+                            <span id="display-patient-name" class="text-sm font-black">未登録</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-white/70 px-2.5 py-1 rounded">
+                            <span class="text-amber-800 text-[11px]">生年月日:</span>
+                            <span id="display-patient-dob" class="text-xs font-bold">未登録</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 編集モード -->
+                <form id="patient-form" onsubmit="savePatientInfo(event)" class="space-y-2 hidden pt-1">
+                    <div>
+                        <label class="block text-[11px] text-amber-900 font-bold mb-0.5">診察券番号</label>
+                        <input type="text" id="input-patient-id" placeholder="例: 12345678" class="w-full bg-white px-2.5 py-1.5 border border-amber-300 rounded text-xs focus:outline-none focus:ring-1 focus:ring-amber-500 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-amber-900 font-bold mb-0.5">氏名（フルネーム）</label>
+                        <input type="text" id="input-patient-name" placeholder="例: 順天堂 太郎" class="w-full bg-white px-2.5 py-1.5 border border-amber-300 rounded text-xs focus:outline-none focus:ring-1 focus:ring-amber-500 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-amber-900 font-bold mb-0.5">生年月日</label>
+                        <input type="date" id="input-patient-dob" class="w-full bg-white px-2.5 py-1.5 border border-amber-300 rounded text-xs focus:outline-none focus:ring-1 focus:ring-amber-500 font-bold">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-1">
+                        <button type="button" onclick="clearPatientInfo()" class="px-2.5 py-1 bg-gray-200 text-gray-700 rounded text-[11px] font-bold">クリア</button>
+                        <button type="submit" class="px-3 py-1 bg-amber-500 text-white rounded text-[11px] font-black shadow hover:bg-amber-600">保存する</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 時間帯の手動切替 -->
+            <details class="mt-2 text-xs text-gray-500">
+                <summary class="cursor-pointer hover:text-gray-700 font-bold text-center py-1">
+                    <i class="fa-solid fa-sliders"></i> 手動で電話番号を切り替える
+                </summary>
+                <div class="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-gray-100">
+                    <button onclick="setHospitalContact('daytime')" class="p-2 border rounded-xl text-left hover:bg-gray-50 active:bg-pink-50">
+                        <span class="font-bold text-gray-800 block">日中時間帯</span>
+                        <span class="text-[10px] text-gray-500">平日8-17時/土8-12時</span>
+                        <span class="text-xs font-bold text-rose-600 block mt-0.5">03-3813-3111</span>
+                    </button>
+                    <button onclick="setHospitalContact('night')" class="p-2 border rounded-xl text-left hover:bg-gray-50 active:bg-pink-50">
+                        <span class="font-bold text-gray-800 block">夜間・休日</span>
+                        <span class="text-[10px] text-gray-500">17時以降/日祝/第2土</span>
+                        <span class="text-xs font-bold text-rose-600 block mt-0.5">03-5802-1211</span>
+                    </button>
+                </div>
+            </details>
+        </section>
+
+        <section class="bg-white rounded-2xl p-4 pt-6 shadow-md border-2 border-amber-200 relative">
+            <div class="absolute top-0 right-0 bg-amber-500 text-white font-black text-xs px-3 py-1 rounded-bl-xl z-10">
+                STEP 2
+            </div>
+
+            <div class="flex justify-between items-center mb-3 pr-16">
+                <h2 class="text-lg font-black text-amber-700 flex items-center gap-1.5">
+                    <i class="fa-solid fa-taxi"></i> 陣痛タクシーを呼ぶ
+                </h2>
+                <button onclick="openTaxiModal()" class="text-xs bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg font-bold hover:bg-amber-200 flex items-center gap-1 shrink-0">
+                    <i class="fa-solid fa-plus text-[10px]"></i> 追加
+                </button>
+            </div>
+
+            <!-- タクシーリスト -->
+            <div id="taxi-list" class="space-y-2.5">
+            </div>
+        </section>
+
+        <section class="bg-white rounded-2xl p-4 shadow-md border-2 border-emerald-200 relative">
+            <div class="absolute top-0 right-0 bg-emerald-600 text-white font-black text-xs px-3 py-1 rounded-bl-xl">
+                STEP 3
+            </div>
+
+            <h2 class="text-lg font-black text-emerald-800 mb-1 flex items-center gap-1.5">
+                <i class="fa-solid fa-user-nurse"></i> 状態チェック＆待機中の処置
+            </h2>
+            <p class="text-xs text-gray-600 mb-3">当てはまる状態を選択してください（複数選択可）</p>
+
+            <div id="symptoms-grid" class="grid grid-cols-1 gap-2 mb-4">
+            </div>
+
+            <button onclick="showInstructions()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-black py-3 rounded-xl shadow text-base flex items-center justify-center gap-2">
+                <i class="fa-solid fa-clipboard-check"></i> 対処法を表示する
+            </button>
+
+            <div id="instructions-container" class="mt-4 space-y-3 hidden">
+                <div class="p-3 bg-emerald-50 border border-emerald-300 rounded-xl">
+                    <h3 class="font-black text-emerald-900 text-sm mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-kit-medical text-emerald-600"></i> タクシー到着までの適切な対処
+                    </h3>
+                    <ul id="instructions-list" class="space-y-2 text-xs text-gray-800">
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-white rounded-2xl p-4 shadow-md border-2 border-indigo-200 relative">
+            <div class="absolute top-0 right-0 bg-indigo-600 text-white font-black text-xs px-3 py-1 rounded-bl-xl">
+                STEP 4
+            </div>
+
+            <h2 class="text-lg font-black text-indigo-800 mb-2 flex items-center gap-1.5">
+                <i class="fa-solid fa-bag-shopping"></i> 陣痛バッグを持って乗車
+            </h2>
+
+            <div class="bg-indigo-50 border-2 border-indigo-300 rounded-xl p-3 mb-3 text-center">
+                <span class="text-xs font-bold text-indigo-700 block mb-0.5">【タクシーでの行き先表示】</span>
+                <p class="text-sm font-black text-indigo-950">順天堂大学医学部附属順天堂病院</p>
+                <p id="destination-detail" class="text-xs font-bold text-rose-600 mt-1 bg-white py-1 px-2 rounded border border-rose-200 inline-block">
+                    1号館 4階 産科外来
+                </p>
+            </div>
+
+            <div class="space-y-1.5">
+                <span class="text-xs font-bold text-gray-700 block">持ち物最終チェック:</span>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <label class="flex items-center gap-1.5 bg-gray-50 p-2 rounded-lg border cursor-pointer">
+                        <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                        <span class="font-bold">診察券・母子手帳</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 bg-gray-50 p-2 rounded-lg border cursor-pointer">
+                        <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                        <span class="font-bold">健康保険証・現金</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 bg-gray-50 p-2 rounded-lg border cursor-pointer">
+                        <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                        <span class="font-bold">スマホ＆充電器</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 bg-gray-50 p-2 rounded-lg border cursor-pointer">
+                        <input type="checkbox" class="w-4 h-4 text-indigo-600 rounded">
+                        <span class="font-bold">陣痛バッグ（タオル類）</span>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-white rounded-2xl p-4 shadow-md border-2 border-purple-200 relative">
+            <div class="absolute top-0 right-0 bg-purple-600 text-white font-black text-xs px-3 py-1 rounded-bl-xl">
+                STEP 5
+            </div>
+
+            <h2 class="text-lg font-black text-purple-900 mb-2 flex items-center gap-1.5">
+                <i class="fa-solid fa-map-location-dot text-purple-600"></i> 病院到着！入口・エレベーター案内
+            </h2>
+
+            <!-- 現在推奨の入口カード -->
+            <div class="bg-purple-50 border-2 border-purple-300 rounded-xl p-3 mb-3 text-xs space-y-2">
+                <div class="flex items-center justify-between font-black text-purple-900">
+                    <span class="flex items-center gap-1.5">
+                        <i class="fa-solid fa-compass text-purple-600 text-sm animate-bounce"></i>
+                        <span>現在の時間帯におすすめの入口</span>
+                    </span>
+                    <span id="entrance-time-badge" class="bg-purple-200 text-purple-900 text-[10px] px-2 py-0.5 rounded-full font-bold">判定中</span>
+                </div>
+
+                <div class="bg-white p-3 rounded-lg border border-purple-200 space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span id="entrance-num-badge" class="bg-purple-600 text-white rounded-full w-5 h-5 text-xs font-black flex items-center justify-center shrink-0">1</span>
+                        <p id="entrance-title" class="font-black text-sm text-purple-950">正面入口（スターバックス横）</p>
+                    </div>
+
+                    <p id="entrance-desc" class="text-xs text-gray-700 font-bold leading-relaxed bg-gray-50 p-2 rounded border border-gray-100">
+                        正面入口からお入りください。エスカレーターで上がった階が1階です。
+                    </p>
+
+                    <div id="elevator-guide-box" class="bg-amber-50 border border-amber-300 p-2 rounded-lg text-amber-950 font-bold text-xs flex items-start gap-2">
+                        <i class="fa-solid fa-elevator text-amber-600 text-base mt-0.5 shrink-0"></i>
+                        <div>
+                            <span class="text-[10px] text-amber-800 block">ご利用エレベーター：</span>
+                            <span id="elevator-name" class="text-sm font-black text-rose-600">「そら」「うめ」エレベーター</span>
+                            <span id="elevator-dest" class="block text-[11px] text-gray-700">（1号館 4階 産科外来へ）</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 時間帯別の入口まとめ -->
+            <div class="space-y-2 text-xs">
+                <p class="font-bold text-gray-700 flex items-center gap-1">
+                    <i class="fa-solid fa-circle-info text-purple-500"></i> 時間帯別の入口と目的地の詳細：
+                </p>
+
+                <!-- ① 正面入口 -->
+                <div class="bg-gray-50 border rounded-xl p-2.5 space-y-1.5">
+                    <div class="flex justify-between items-center border-b pb-1">
+                        <span class="font-black text-gray-800 flex items-center gap-1.5">
+                            <span class="bg-rose-500 text-white rounded-full w-4 h-4 text-[10px] flex items-center justify-center font-bold">1</span> 正面入口（スターバックス横）
+                        </span>
+                        <span class="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">8:00〜20:00 利用可</span>
+                    </div>
+                    <p class="text-gray-600 text-[11px] leading-tight">
+                        エスカレーターを上がった階が1階です。（※20:00で閉鎖されます）
+                    </p>
+                    <div class="grid grid-cols-1 gap-1 text-[11px] pt-1 border-t border-gray-200/60">
+                        <div class="flex items-start gap-1.5">
+                            <span class="bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded text-[10px] shrink-0">日中外来</span>
+                            <span class="text-gray-700 font-bold">1号館 4階 産科外来 → <strong class="text-rose-600">「そら」「うめ」</strong>エレベーター</span>
+                        </div>
+                        <div class="flex items-start gap-1.5">
+                            <span class="bg-indigo-100 text-indigo-800 font-bold px-1.5 py-0.5 rounded text-[10px] shrink-0">夜間・休日</span>
+                            <span class="text-gray-700 font-bold">1号館 11階 A病棟 → <strong class="text-indigo-600">「たけ」</strong>エレベーター</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ② 夜間入口 -->
+                <div class="bg-gray-50 border rounded-xl p-2.5 space-y-1.5">
+                    <div class="flex justify-between items-center border-b pb-1">
+                        <span class="font-black text-gray-800 flex items-center gap-1.5">
+                            <span class="bg-indigo-600 text-white rounded-full w-4 h-4 text-[10px] flex items-center justify-center font-bold">2</span> 1号館夜間入口（西玄関）
+                        </span>
+                        <span class="bg-indigo-100 text-indigo-800 text-[10px] px-2 py-0.5 rounded-full font-bold">20:00〜翌8:00 利用可</span>
+                    </div>
+                    <p class="text-gray-600 text-[11px] leading-tight">
+                        ナチュラルローソン（地下1階）側。<strong>入り口のインターホンを押してお知らせください。</strong>
+                    </p>
+                    <div class="text-[11px] pt-1 border-t border-gray-200/60 font-bold text-gray-700">
+                        1号館 11階 A病棟（産科病棟） → <strong class="text-indigo-600">「たけ」</strong>エレベーターをご利用ください。
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-gradient-to-br from-pink-50 to-rose-50 rounded-2xl p-4 shadow-sm border border-pink-200">
+            <h2 class="text-base font-black text-pink-900 mb-2 flex items-center justify-between">
+                <span><i class="fa-solid fa-stopwatch text-pink-500"></i> 陣痛タイマー</span>
+                <span id="timer-status" class="text-xs bg-white px-2 py-0.5 rounded-full text-pink-600 font-bold border border-pink-200">待機中</span>
+            </h2>
+
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <button id="timer-btn" onclick="toggleTimer()" class="flex-1 bg-pink-500 hover:bg-pink-600 active:bg-pink-700 text-white font-black py-3 rounded-xl shadow text-base transition">
+                    痛みが始まった！
+                </button>
+                <button onclick="resetTimer()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold py-3 px-3 rounded-xl">
+                    リセット
+                </button>
+            </div>
+
+            <div id="timer-history" class="space-y-1 max-h-32 overflow-y-auto text-xs text-gray-700">
+                <p class="text-gray-400 text-center py-2">「痛みが始まった！」を押すと記録されます</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- タクシー追加・編集モーダル -->
+    <div id="taxi-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-5 w-full max-w-xs shadow-2xl">
+            <h3 id="modal-taxi-title" class="text-lg font-black text-gray-800 mb-3">陣痛タクシーの追加</h3>
+            <div class="space-y-3 mb-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">タクシー会社名</label>
+                    <input type="text" id="modal-taxi-name" placeholder="例: ○○タクシー" class="w-full border rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">電話番号（ハイフンなし可）</label>
+                    <input type="tel" id="modal-taxi-phone" placeholder="例: 05031333255" class="w-full border rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 font-bold">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeTaxiModal()" class="px-4 py-2 bg-gray-200 rounded-lg text-xs font-bold text-gray-700">キャンセル</button>
+                <button onclick="saveTaxi()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-black shadow">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 汎用お知らせ・確認カスタムダイアログ -->
+    <div id="custom-dialog" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-5 w-full max-w-xs shadow-2xl space-y-3">
+            <div class="flex items-center gap-2">
+                <i id="dialog-icon" class="fa-solid fa-circle-info text-amber-500 text-xl"></i>
+                <h3 id="dialog-title" class="text-base font-black text-gray-800">確認</h3>
+            </div>
+            <p id="dialog-message" class="text-xs text-gray-600 font-bold leading-relaxed"></p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button id="dialog-cancel-btn" onclick="closeCustomDialog(false)" class="px-3.5 py-1.5 bg-gray-200 text-gray-700 rounded-lg text-xs font-bold hidden">キャンセル</button>
+                <button id="dialog-ok-btn" onclick="closeCustomDialog(true)" class="px-4 py-1.5 bg-amber-500 text-white rounded-lg text-xs font-black shadow">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_TAXIS = [
+            { id: 'default-1', name: '日本交通 陣痛タクシー', phone: '05031333255', displayPhone: '050-3133-3255', isDefault: true }
+        ];
+
+        const SYMPTOMS = [
+            {
+                id: 'labor',
+                label: '陣痛（規則的なお腹の張り・痛み）',
+                icon: 'fa-stopwatch',
+                color: 'border-pink-300 bg-pink-50/50',
+                instructions: [
+                    '<strong>【息の吐き方】</strong> 痛みが来たら息を長〜く「細く長く」吐き出してください。',
+                    '<strong>【楽な姿勢】</strong> シムス位（横向きになり上の脚を軽く曲げる姿勢）や、クッションに抱きつく姿勢が楽です。',
+                    '<strong>【陣痛間隔の測定】</strong> 痛みと痛みの間の時間を測定しメモしておきましょう。'
+                ]
+            },
+            {
+                id: 'rupture',
+                label: '破水（水っぽいものが流れた・漏れた）',
+                icon: 'fa-droplet',
+                color: 'border-blue-300 bg-blue-50/50',
+                instructions: [
+                    '<strong>【絶対禁止】お風呂・シャワー・膣内洗浄は厳禁！</strong>（感染症のリスクを避けるため）。',
+                    '<strong>【処置】</strong> 清潔な大きめの生理用ナプキンまたはバスタオルをあててください。',
+                    '<strong>【姿勢】</strong> 赤ちゃんに圧がかからないよう、なるべく横になって静かにタクシーを待ってください。'
+                ]
+            },
+            {
+                id: 'show',
+                label: 'おしるし（少量の出血・ねばり気のある粘液）',
+                icon: 'fa-heart-pulse',
+                color: 'border-rose-300 bg-rose-50/50',
+                instructions: [
+                    '<strong>【対処】</strong> ナプキンをあてて様子を見ます。おしるしだけで強い陣痛や破水がなければ焦らなくて大丈夫です。',
+                    '<strong>【確認】</strong> 出血量が生理の多い時を超えるような場合や激痛を伴う場合はすぐ病院へ再連絡してください。'
+                ]
+            },
+            {
+                id: 'heavy_bleeding',
+                label: '【要注意】真っ赤な強い出血・激痛',
+                icon: 'fa-triangle-exclamation',
+                color: 'border-red-400 bg-red-100/70',
+                instructions: [
+                    '<strong>【緊急】</strong> 多量の出血や休みのない強いお腹の激痛がある場合は、病院にその旨をすぐに伝えて指示に従ってください。',
+                    '横になって動かず、一番楽な姿勢でタクシーの到着を待ってください。'
+                ]
+            },
+            {
+                id: 'fetal_movement',
+                label: '胎動が少ない・感じない',
+                icon: 'fa-baby',
+                color: 'border-purple-300 bg-purple-50/50',
+                instructions: [
+                    '横になって静かに10〜20分集中して赤ちゃんのお腹の動きを確認してください。',
+                    '全く胎動を感じない場合は、電話で病院へその旨を早急に伝えてください。'
+                ]
+            }
+        ];
+
+        let taxis = [];
+        let manualContactOverride = null;
+        let dialogCallback = null;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initTaxis();
+            updateHospitalContactAuto();
+            renderSymptoms();
+            loadPatientInfo();
+            setInterval(updateClock, 1000);
+            updateClock();
+        });
+
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const dateStr = now.toLocaleDateString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });
+
+            const clockEl = document.getElementById('current-time-display');
+            const dayEl = document.getElementById('current-day-display');
+            if (clockEl) clockEl.textContent = timeStr;
+            if (dayEl) dayEl.textContent = dateStr;
+
+            if (!manualContactOverride) {
+                updateHospitalContactAuto(now);
+            }
+        }
+
+        function updateHospitalContactAuto(now = new Date()) {
+            const day = now.getDay();
+            const date = now.getDate();
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            const timeInMins = hours * 60 + minutes;
+
+            const isSunday = (day === 0);
+            const isSaturday = (day === 6);
+            const isSecondSaturday = (isSaturday && date >= 8 && date <= 14);
+            const isHoliday = isJapaneseHoliday(now);
+
+            let isDaytime = false;
+
+            if (isSunday || isHoliday || isSecondSaturday) {
+                isDaytime = false;
+            } else if (isSaturday) {
+                isDaytime = (timeInMins >= 8 * 60 && timeInMins < 12 * 60);
+            } else {
+                isDaytime = (timeInMins >= 8 * 60 && timeInMins < 17 * 60);
+            }
+
+            applyHospitalContactUI(isDaytime ? 'daytime' : 'night', false, hours);
+        }
+
+        function setHospitalContact(mode) {
+            manualContactOverride = mode;
+            const hours = new Date().getHours();
+            applyHospitalContactUI(mode, true, hours);
+        }
+
+        function applyHospitalContactUI(mode, isManual = false, currentHour = 12) {
+            const linkEl = document.getElementById('hospital-phone-link');
+            const numEl = document.getElementById('hospital-phone-num');
+            const targetEl = document.getElementById('hospital-target-name');
+            const destEl = document.getElementById('destination-detail');
+            const statusTitleEl = document.getElementById('status-title');
+            const statusDescEl = document.getElementById('status-desc');
+
+            if (mode === 'daytime') {
+                if (linkEl) linkEl.href = 'tel:0338133111';
+                if (numEl) numEl.textContent = '03-3813-3111';
+                if (targetEl) targetEl.textContent = '1号館 4階 産科外来';
+                if (destEl) destEl.textContent = '1号館 4階 産科外来';
+                if (statusTitleEl) statusTitleEl.textContent = isManual ? '【手動選択】日中時間帯（外来）' : '【日中外来時間帯】';
+                if (statusDescEl) statusDescEl.textContent = '平日8-17時 / 土曜8-12時（代表番号・産科外来へ）';
+            } else {
+                if (linkEl) linkEl.href = 'tel:0358021211';
+                if (numEl) numEl.textContent = '03-5802-1211';
+                if (targetEl) targetEl.textContent = '1号館 11階 A病棟';
+                if (destEl) destEl.textContent = '1号館 11階 A病棟';
+                if (statusTitleEl) statusTitleEl.textContent = isManual ? '【手動選択】夜間・休日（病棟）' : '【夜間・休日時間帯】';
+                if (statusDescEl) statusDescEl.textContent = '17時以降 / 日祝 / 第2土曜（産科病棟直通へ）';
+            }
+
+            // STEP 5: 入口・エレベーター案内を動的に更新
+            updateEntranceGuide(mode, currentHour);
+        }
+
+        function updateEntranceGuide(mode, currentHour) {
+            const badgeEl = document.getElementById('entrance-time-badge');
+            const numBadgeEl = document.getElementById('entrance-num-badge');
+            const titleEl = document.getElementById('entrance-title');
+            const descEl = document.getElementById('entrance-desc');
+            const elevatorNameEl = document.getElementById('elevator-name');
+            const elevatorDestEl = document.getElementById('elevator-dest');
+
+            // 20:00 〜 翌8:00 は夜間入口（20時閉鎖のため）
+            const isNightEntrance = (currentHour >= 20 || currentHour < 8);
+
+            if (isNightEntrance) {
+                if (badgeEl) badgeEl.textContent = '20:00〜翌8:00 時間帯';
+                if (numBadgeEl) {
+                    numBadgeEl.textContent = '2';
+                    numBadgeEl.className = 'bg-indigo-600 text-white rounded-full w-5 h-5 text-xs font-black flex items-center justify-center shrink-0';
+                }
+                if (titleEl) titleEl.textContent = '1号館夜間入口（西玄関）';
+                if (descEl) descEl.innerHTML = '正面入口は閉鎖されています。<strong class="text-indigo-800">地下1階にナチュラルローソンがある側の夜間入口インターホン</strong>を押して解錠をお知らせください。';
+                if (elevatorNameEl) {
+                    elevatorNameEl.textContent = '「たけ」エレベーター';
+                    elevatorNameEl.className = 'text-sm font-black text-indigo-700';
+                }
+                if (elevatorDestEl) elevatorDestEl.textContent = '（1号館 11階 A病棟へ）';
+            } else {
+                if (badgeEl) badgeEl.textContent = '8:00〜20:00 時間帯';
+                if (numBadgeEl) {
+                    numBadgeEl.textContent = '1';
+                    numBadgeEl.className = 'bg-rose-500 text-white rounded-full w-5 h-5 text-xs font-black flex items-center justify-center shrink-0';
+                }
+                if (titleEl) titleEl.textContent = '正面入口（スターバックス横）';
+                if (descEl) descEl.innerHTML = '正面入口からお入りください。エスカレーターで上がった階が1階です。';
+
+                if (mode === 'daytime') {
+                    if (elevatorNameEl) {
+                        elevatorNameEl.textContent = '「そら」「うめ」エレベーター';
+                        elevatorNameEl.className = 'text-sm font-black text-rose-600';
+                    }
+                    if (elevatorDestEl) elevatorDestEl.textContent = '（1号館 4階 産科外来へ）';
+                } else {
+                    if (elevatorNameEl) {
+                        elevatorNameEl.textContent = '「たけ」エレベーター';
+                        elevatorNameEl.className = 'text-sm font-black text-indigo-700';
+                    }
+                    if (elevatorDestEl) elevatorDestEl.textContent = '（1号館 11階 A病棟へ）';
+                }
+            }
+        }
+
+        function isJapaneseHoliday(date) {
+            const year = date.getFullYear();
+            const month = date.getMonth() + 1;
+            const day = date.getDate();
+
+            if (month === 1 && day === 1) return true;
+            if (month === 2 && (day === 11 || day === 23)) return true;
+            if (month === 4 && day === 29) return true;
+            if (month === 5 && (day === 3 || day === 4 || day === 5)) return true;
+            if (month === 8 && day === 11) return true;
+            if (month === 11 && (day === 3 || day === 23)) return true;
+
+            const getNthMonday = (n) => {
+                let count = 0;
+                for (let d = 1; d <= 31; d++) {
+                    const temp = new Date(year, month - 1, d);
+                    if (temp.getMonth() + 1 !== month) break;
+                    if (temp.getDay() === 1) {
+                        count++;
+                        if (count === n) return d;
+                    }
+                }
+                return -1;
+            };
+
+            if ((month === 1 || month === 10) && day === getNthMonday(2)) return true;
+            if ((month === 7 || month === 9) && day === getNthMonday(3)) return true;
+
+            return false;
+        }
+
+        function loadPatientInfo() {
+            const saved = localStorage.getItem('juntendo_patient_info');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    document.getElementById('display-patient-id').textContent = data.id || '未登録';
+                    document.getElementById('display-patient-name').textContent = data.name || '未登録';
+                    document.getElementById('display-patient-dob').textContent = data.dob ? formatDate(data.dob) : '未登録';
+
+                    document.getElementById('input-patient-id').value = data.id || '';
+                    document.getElementById('input-patient-name').value = data.name || '';
+                    document.getElementById('input-patient-dob').value = data.dob || '';
+                } catch (e) {
+                    console.error('Failed to parse patient info', e);
+                }
+            } else {
+                togglePatientEdit(true);
+            }
+        }
+
+        function savePatientInfo(e) {
+            e.preventDefault();
+            const id = document.getElementById('input-patient-id').value.trim();
+            const name = document.getElementById('input-patient-name').value.trim();
+            const dob = document.getElementById('input-patient-dob').value;
+
+            const info = { id, name, dob };
+            localStorage.setItem('juntendo_patient_info', JSON.stringify(info));
+
+            document.getElementById('display-patient-id').textContent = id || '未登録';
+            document.getElementById('display-patient-name').textContent = name || '未登録';
+            document.getElementById('display-patient-dob').textContent = dob ? formatDate(dob) : '未登録';
+
+            togglePatientEdit(false);
+        }
+
+        function clearPatientInfo() {
+            openCustomConfirm('登録されている診察券情報を削除しますか？', () => {
+                localStorage.removeItem('juntendo_patient_info');
+                document.getElementById('input-patient-id').value = '';
+                document.getElementById('input-patient-name').value = '';
+                document.getElementById('input-patient-dob').value = '';
+                document.getElementById('display-patient-id').textContent = '未登録';
+                document.getElementById('display-patient-name').textContent = '未登録';
+                document.getElementById('display-patient-dob').textContent = '未登録';
+                togglePatientEdit(true);
+            });
+        }
+
+        function togglePatientEdit(forceShowEdit) {
+            const viewContainer = document.getElementById('patient-view-container');
+            const form = document.getElementById('patient-form');
+            const editBtn = document.getElementById('patient-edit-btn');
+
+            if (forceShowEdit === true || form.classList.contains('hidden')) {
+                form.classList.remove('hidden');
+                viewContainer.classList.add('hidden');
+                editBtn.classList.add('hidden');
+            } else {
+                form.classList.add('hidden');
+                viewContainer.classList.remove('hidden');
+                editBtn.classList.remove('hidden');
+            }
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return dateStr;
+            return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+        }
+
+        let editingTaxiIndex = null;
+
+        function initTaxis() {
+            const saved = localStorage.getItem('juntendo_taxi_list');
+            if (saved) {
+                try {
+                    taxis = JSON.parse(saved);
+                } catch (e) {
+                    taxis = [...DEFAULT_TAXIS];
+                }
+            } else {
+                taxis = [...DEFAULT_TAXIS];
+            }
+            renderTaxis();
+        }
+
+        function renderTaxis() {
+            const container = document.getElementById('taxi-list');
+            container.innerHTML = '';
+
+            if (taxis.length === 0) {
+                container.innerHTML = '<p class="text-xs text-gray-400 text-center py-2">登録されているタクシーがありません。「＋追加」から登録してください。</p>';
+                return;
+            }
+
+            taxis.forEach((taxi, index) => {
+                const card = document.createElement('div');
+                card.className = 'bg-amber-50/60 border border-amber-300 rounded-xl p-3 flex items-center justify-between shadow-sm';
+
+                const phoneDisp = taxi.displayPhone || taxi.phone;
+                card.innerHTML = 
+                    '<div class="flex-1 pr-2">' +
+                        '<div class="flex items-center gap-1.5">' +
+                            '<span class="font-black text-amber-950 text-sm">' + escapeHtml(taxi.name) + '</span>' +
+                        '</div>' +
+                        '<span class="text-xs font-mono font-bold text-gray-600 block mt-0.5">' + escapeHtml(phoneDisp) + '</span>' +
+                    '</div>' +
+                    '<div class="flex items-center gap-1.5">' +
+                        '<a href="tel:' + taxi.phone + '" class="bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-black px-3 py-2 rounded-xl text-xs shadow flex items-center gap-1">' +
+                            '<i class="fa-solid fa-phone"></i> 発信' +
+                        '</a>' +
+                        '<button onclick="openTaxiModal(' + index + ')" title="編集" class="text-gray-500 hover:text-amber-600 bg-white border border-gray-200 p-2 rounded-xl text-xs shadow-sm">' +
+                            '<i class="fa-solid fa-pen-to-square"></i>' +
+                        '</button>' +
+                        '<button onclick="deleteTaxi(' + index + ')" title="削除" class="text-gray-500 hover:text-red-500 bg-white border border-gray-200 p-2 rounded-xl text-xs shadow-sm">' +
+                            '<i class="fa-solid fa-trash-can"></i>' +
+                        '</button>' +
+                    '</div>';
+                container.appendChild(card);
+            });
+        }
+
+        function openTaxiModal(index = null) {
+            editingTaxiIndex = index;
+            const titleEl = document.getElementById('modal-taxi-title');
+            const nameEl = document.getElementById('modal-taxi-name');
+            const phoneEl = document.getElementById('modal-taxi-phone');
+
+            if (index !== null && taxis[index]) {
+                titleEl.textContent = 'タクシー情報の編集';
+                nameEl.value = taxis[index].name;
+                phoneEl.value = taxis[index].displayPhone || taxis[index].phone;
+            } else {
+                titleEl.textContent = '陣痛タクシーの追加';
+                nameEl.value = '';
+                phoneEl.value = '';
+            }
+
+            document.getElementById('taxi-modal').classList.remove('hidden');
+            document.getElementById('taxi-modal').classList.add('flex');
+        }
+
+        function closeTaxiModal() {
+            editingTaxiIndex = null;
+            document.getElementById('taxi-modal').classList.add('hidden');
+            document.getElementById('taxi-modal').classList.remove('flex');
+        }
+
+        function saveTaxi() {
+            const name = document.getElementById('modal-taxi-name').value.trim();
+            const rawPhone = document.getElementById('modal-taxi-phone').value.trim();
+
+            if (!name || !rawPhone) {
+                openCustomAlert('タクシー会社名と電話番号を入力してください。');
+                return;
+            }
+
+            const cleanPhone = rawPhone.replace(/[^0-9]/g, '');
+
+            if (editingTaxiIndex !== null && taxis[editingTaxiIndex]) {
+                taxis[editingTaxiIndex].name = name;
+                taxis[editingTaxiIndex].phone = cleanPhone;
+                taxis[editingTaxiIndex].displayPhone = rawPhone;
+            } else {
+                taxis.push({
+                    id: 'custom-' + Date.now(),
+                    name: name,
+                    phone: cleanPhone,
+                    displayPhone: rawPhone,
+                    isDefault: false
+                });
+            }
+
+            localStorage.setItem('juntendo_taxi_list', JSON.stringify(taxis));
+            renderTaxis();
+            closeTaxiModal();
+        }
+
+        function deleteTaxi(index) {
+            const taxi = taxis[index];
+            if (taxi) {
+                openCustomConfirm('「' + taxi.name + '」の連絡先を削除しますか？', () => {
+                    taxis.splice(index, 1);
+                    localStorage.setItem('juntendo_taxi_list', JSON.stringify(taxis));
+                    renderTaxis();
+                });
+            }
+        }
+
+        function renderSymptoms() {
+            const container = document.getElementById('symptoms-grid');
+            container.innerHTML = '';
+
+            SYMPTOMS.forEach(s => {
+                const label = document.createElement('label');
+                label.className = 'flex items-center gap-3 p-3 rounded-xl border-2 ' + s.color + ' cursor-pointer transition hover:shadow-sm';
+                label.innerHTML = 
+                    '<input type="checkbox" name="symptom" value="' + s.id + '" class="w-5 h-5 text-emerald-600 rounded focus:ring-emerald-500 shrink-0">' +
+                    '<div class="flex items-center gap-2">' +
+                        '<i class="fa-solid ' + s.icon + ' text-emerald-700 text-base"></i>' +
+                        '<span class="text-xs font-bold text-gray-800 leading-tight">' + s.label + '</span>' +
+                    '</div>';
+                container.appendChild(label);
+            });
+        }
+
+        function showInstructions() {
+            const checkedBoxes = document.querySelectorAll('input[name="symptom"]:checked');
+            const container = document.getElementById('instructions-container');
+            const list = document.getElementById('instructions-list');
+
+            list.innerHTML = '';
+
+            if (checkedBoxes.length === 0) {
+                list.innerHTML = 
+                    '<li class="text-amber-800 bg-amber-100/60 p-2 rounded">' +
+                        '<i class="fa-solid fa-circle-info"></i> 上のリストから現在の状態を1つ以上選択してください。' +
+                    '</li>';
+                container.classList.remove('hidden');
+                return;
+            }
+
+            let count = 0;
+            checkedBoxes.forEach(box => {
+                const symptom = SYMPTOMS.find(s => s.id === box.value);
+                if (symptom && symptom.instructions) {
+                    symptom.instructions.forEach(inst => {
+                        count++;
+                        const li = document.createElement('li');
+                        li.className = 'bg-white p-2.5 rounded-lg border border-emerald-200 shadow-sm leading-relaxed';
+                        li.innerHTML = '<span class="inline-block w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold text-center leading-5 mr-1.5">' + count + '</span>' + inst;
+                        list.appendChild(li);
+                    });
+                }
+            });
+
+            container.classList.remove('hidden');
+            container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        let timerActive = false;
+        let lastPainTime = null;
+        let timerLogs = [];
+
+        function toggleTimer() {
+            const btn = document.getElementById('timer-btn');
+            const status = document.getElementById('timer-status');
+            const now = new Date();
+
+            if (!timerActive) {
+                timerActive = true;
+                btn.textContent = '痛みが治まった（お休み）';
+                btn.className = 'flex-1 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-black py-3 rounded-xl shadow text-base transition';
+                status.textContent = '計測中...';
+                status.className = 'text-xs bg-rose-500 px-2 py-0.5 rounded-full text-white font-bold animate-pulse';
+
+                let intervalStr = '初回';
+                if (lastPainTime) {
+                    const diffSec = Math.floor((now - lastPainTime) / 1000);
+                    const diffMin = Math.floor(diffSec / 60);
+                    const remSec = diffSec % 60;
+                    intervalStr = '前回の波から ' + diffMin + '分' + remSec + '秒';
+                }
+
+                lastPainTime = now;
+                timerLogs.unshift({
+                    type: 'start',
+                    time: now.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                    interval: intervalStr
+                });
+
+            } else {
+                timerActive = false;
+                btn.textContent = '痛みが始まった！';
+                btn.className = 'flex-1 bg-pink-500 hover:bg-pink-600 active:bg-pink-700 text-white font-black py-3 rounded-xl shadow text-base transition';
+                status.textContent = '待機中';
+                status.className = 'text-xs bg-white px-2 py-0.5 rounded-full text-pink-600 font-bold border border-pink-200';
+
+                timerLogs.unshift({
+                    type: 'end',
+                    time: now.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                });
+            }
+
+            renderTimerHistory();
+        }
+
+        function resetTimer() {
+            timerActive = false;
+            lastPainTime = null;
+            timerLogs = [];
+            document.getElementById('timer-btn').textContent = '痛みが始まった！';
+            document.getElementById('timer-btn').className = 'flex-1 bg-pink-500 hover:bg-pink-600 active:bg-pink-700 text-white font-black py-3 rounded-xl shadow text-base transition';
+            document.getElementById('timer-status').textContent = '待機中';
+            document.getElementById('timer-status').className = 'text-xs bg-white px-2 py-0.5 rounded-full text-pink-600 font-bold border border-pink-200';
+            renderTimerHistory();
+        }
+
+        function renderTimerHistory() {
+            const container = document.getElementById('timer-history');
+            if (timerLogs.length === 0) {
+                container.innerHTML = '<p class="text-gray-400 text-center py-2">「痛みが始まった！」を押すと記録されます</p>';
+                return;
+            }
+
+            container.innerHTML = '';
+            timerLogs.slice(0, 8).forEach(log => {
+                const item = document.createElement('div');
+                item.className = 'flex justify-between items-center bg-white p-1.5 px-2.5 rounded border border-pink-100';
+                if (log.type === 'start') {
+                    item.innerHTML = 
+                        '<span class="font-bold text-rose-600"><i class="fa-solid fa-bolt"></i> 開始: ' + log.time + '</span>' +
+                        '<span class="text-gray-500 text-[11px]">' + log.interval + '</span>';
+                } else {
+                    item.innerHTML = 
+                        '<span class="text-gray-600"><i class="fa-solid fa-pause"></i> 治まり: ' + log.time + '</span>' +
+                        '<span class="text-gray-400 text-[11px]">お休み</span>';
+                }
+                container.appendChild(item);
+            });
+        }
+
+        function openCustomAlert(msg) {
+            document.getElementById('dialog-title').textContent = 'お知らせ';
+            document.getElementById('dialog-message').textContent = msg;
+            document.getElementById('dialog-cancel-btn').classList.add('hidden');
+            document.getElementById('dialog-icon').className = 'fa-solid fa-circle-info text-amber-500 text-xl';
+            dialogCallback = null;
+
+            const modal = document.getElementById('custom-dialog');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openCustomConfirm(msg, callback) {
+            document.getElementById('dialog-title').textContent = '確認';
+            document.getElementById('dialog-message').textContent = msg;
+            document.getElementById('dialog-cancel-btn').classList.remove('hidden');
+            document.getElementById('dialog-icon').className = 'fa-solid fa-circle-question text-rose-500 text-xl';
+            dialogCallback = callback;
+
+            const modal = document.getElementById('custom-dialog');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCustomDialog(isConfirmed) {
+            const modal = document.getElementById('custom-dialog');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+
+            if (isConfirmed && typeof dialogCallback === 'function') {
+                dialogCallback();
+            }
+            dialogCallback = null;
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+            });
+        }
+    </script>
+</body>
+</html>
